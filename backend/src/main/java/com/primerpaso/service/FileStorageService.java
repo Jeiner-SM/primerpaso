@@ -1,5 +1,6 @@
-package com.primerpaso.service;
 
+package com.primerpaso.service;
+ 
 import com.primerpaso.exception.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
@@ -9,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-
+ 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -24,7 +25,7 @@ import java.time.Duration;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-
+ 
 /**
  * Almacena archivos (logos, adjuntos de retos y soluciones). Dos modos:
  *  - LOCAL (por defecto): carpeta uploads/. Sirve para desarrollo; en hosting gratuito el disco es temporal.
@@ -39,17 +40,17 @@ public class FileStorageService {
     public static final Set<String> LOGO_EXT = Set.of("png", "jpg", "jpeg", "webp");
     public static final long MAX_ENTREGABLE = 10L * 1024 * 1024;
     public static final long MAX_LOGO = 2L * 1024 * 1024;
-
+ 
     public record Almacenado(String nombreGuardado, String nombreOriginal) {}
     public record Descarga(Resource recurso, String nombre) {}
-
+ 
     private final Path raiz;
     private final boolean remoto;
     private final String urlBase;
     private final String clave;
     private final String bucket;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-
+ 
     public FileStorageService(@Value("${app.upload-dir}") String dir,
                               @Value("${app.storage.supabase.url:}") String supabaseUrl,
                               @Value("${app.storage.supabase.key:}") String supabaseKey,
@@ -66,9 +67,9 @@ public class FileStorageService {
         }
         if (remoto) crearBucketSiNoExiste();
     }
-
+ 
     // ---------------- Guardar ----------------
-
+ 
     public Almacenado guardar(MultipartFile file, String subdir, Set<String> permitidas, long maxBytes) {
         if (file == null || file.isEmpty()) throw ApiException.badRequest("Debes adjuntar un archivo");
         if (file.getSize() > maxBytes) throw ApiException.badRequest("El archivo supera el máximo de " + (maxBytes / 1024 / 1024) + " MB");
@@ -92,7 +93,7 @@ public class FileStorageService {
         }
         return new Almacenado(guardado, original);
     }
-
+ 
     /** Guarda bytes generados por el sistema (por ejemplo, entregables de demostracion). */
     public Almacenado guardarBytes(String subdir, String ext, String nombreOriginal, byte[] datos) {
         String guardado = UUID.randomUUID() + "." + ext;
@@ -104,7 +105,7 @@ public class FileStorageService {
         }
         return new Almacenado(guardado, nombreOriginal);
     }
-
+ 
     /** Comprueba los primeros bytes segun la extension declarada. */
     private void verificarFirma(MultipartFile file, String ext) {
         byte[] h = new byte[8];
@@ -120,9 +121,9 @@ public class FileStorageService {
         };
         if (!ok) throw ApiException.badRequest("El contenido del archivo no coincide con su extensión ." + ext);
     }
-
+ 
     // ---------------- Leer / borrar ----------------
-
+ 
     public Resource cargar(String subdir, String nombreGuardado) {
         if (nombreGuardado == null || nombreGuardado.contains("/") || nombreGuardado.contains("\\") || nombreGuardado.contains(".."))
             throw ApiException.badRequest("Ruta inválida"); // evita path traversal
@@ -133,7 +134,7 @@ public class FileStorageService {
         if (!Files.exists(destino)) throw ApiException.notFound("Archivo no encontrado");
         return new FileSystemResource(destino);
     }
-
+ 
     public void borrar(String subdir, String nombreGuardado) {
         if (nombreGuardado == null || nombreGuardado.contains("/") || nombreGuardado.contains("\\") || nombreGuardado.contains("..")) return;
         try {
@@ -150,14 +151,16 @@ public class FileStorageService {
             Thread.currentThread().interrupt();
         }
     }
-
+ 
     // ---------------- Supabase Storage (API REST) ----------------
-
+ 
     private HttpResponse<byte[]> enviar(HttpRequest.Builder b) throws IOException, InterruptedException {
-        HttpRequest req = b.header("Authorization", "Bearer " + clave).header("apikey", clave).timeout(Duration.ofSeconds(30)).build();
-        return http.send(req, HttpResponse.BodyHandlers.ofByteArray());
+        b.header("apikey", clave).timeout(Duration.ofSeconds(30));
+        // Las claves antiguas (service_role) son JWT y van tambien como Bearer; las nuevas "sb_secret_..." solo van en apikey
+        if (clave.startsWith("eyJ")) b.header("Authorization", "Bearer " + clave);
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
     }
-
+ 
     private void crearBucketSiNoExiste() {
         try {
             String json = "{\"id\":\"" + bucket + "\",\"name\":\"" + bucket + "\",\"public\":false}";
@@ -169,7 +172,7 @@ public class FileStorageService {
             Thread.currentThread().interrupt();
         }
     }
-
+ 
     private void subir(String ruta, byte[] datos, String tipo) throws IOException {
         try {
             HttpResponse<byte[]> r = enviar(HttpRequest.newBuilder(URI.create(urlBase + "/object/" + bucket + "/" + ruta))
@@ -180,7 +183,7 @@ public class FileStorageService {
             throw new IOException("Subida interrumpida", e);
         }
     }
-
+ 
     private Resource bajar(String ruta) {
         try {
             HttpResponse<byte[]> r = enviar(HttpRequest.newBuilder(URI.create(urlBase + "/object/" + bucket + "/" + ruta)).GET());
@@ -193,7 +196,7 @@ public class FileStorageService {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo leer el archivo");
         }
     }
-
+ 
     private String mime(String ext) {
         return switch (ext) {
             case "pdf" -> "application/pdf";
