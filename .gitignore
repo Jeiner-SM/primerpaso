@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.angular/
+target/
+uploads/
+.env
+*.log
+# Secretos locales: NUNCA se suben a GitHub
+backend/src/main/resources/application-local.properties

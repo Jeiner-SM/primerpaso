@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@layer base {
+  html { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { @apply bg-gray-50 text-gray-800 antialiased; }
+}
+
+@utility btn {
+  @apply whitespace-nowrap;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .btn-primary { @apply btn bg-emerald-700 text-white hover:bg-emerald-800; }
+  .btn-outline { @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50; }
+  .btn-danger { @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+  .btn-ghost { @apply btn text-gray-600 hover:bg-gray-100; }
+  .input { @apply w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600; }
+  .label { @apply mb-1.5 block text-sm font-medium text-gray-700; }
+  .card { @apply rounded-2xl border border-gray-200 bg-white shadow-sm; }
+  .chip { @apply inline-flex items-center rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-xs font-medium text-gray-600; }
+  .field-error { @apply mt-1 text-xs text-red-600; }
+}
+
+/* ---------- Accesibilidad ---------- */
+:focus-visible { outline: 3px solid #047857; outline-offset: 2px; border-radius: 4px; }
+a, button, input, select, textarea { scroll-margin-top: 5rem; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+html.sin-movimiento { scroll-behavior: auto; }
+html.sin-movimiento *, html.sin-movimiento *::before, html.sin-movimiento *::after { animation: none !important; transition: none !important; }
+
+html.alto-contraste body { background: #fff; color: #000; }
+html.alto-contraste .text-gray-400, html.alto-contraste .text-gray-500, html.alto-contraste .text-gray-600 { color: #111827 !important; }
+html.alto-contraste .border-gray-100, html.alto-contraste .border-gray-200, html.alto-contraste .border-gray-300 { border-color: #374151 !important; }
+html.alto-contraste .card { border-color: #111827; box-shadow: none; }
+html.alto-contraste .text-emerald-700, html.alto-contraste .text-emerald-800 { color: #064e3b !important; }
+html.alto-contraste .btn-primary { background: #064e3b; }
+html.alto-contraste a:not(.btn-primary):not(.btn-outline) { text-decoration: underline; }
+html.alto-contraste .chip { border-color: #374151; color: #111827; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  .card { box-shadow: none !important; }
+}
